@@ -1,0 +1,241 @@
+{
+  "lag": {
+    "n_trial_arms": 275,
+    "n_excluded_low_r": 73,
+    "median_ms": 16.77,
+    "iqr_ms": [
+      16.346,
+      17.206
+    ],
+    "frames": 1.0062,
+    "per_subject_median_ms": {
+      "S1": 16.5,
+      "S10": 16.9,
+      "S11": 16.5,
+      "S12": 16.9,
+      "S13": 17.1,
+      "S14": 16.7,
+      "S2": 16.6,
+      "S3": 17.1,
+      "S4": 16.7,
+      "S5": 16.5,
+      "S6": 16.8,
+      "S7": 16.8,
+      "S8": 16.8,
+      "S9": 16.8
+    },
+    "windowed_n": 838,
+    "windowed_median_ms": 16.4755,
+    "windowed_sd_ms": 2.3856474480411385,
+    "within_trial_slope_ms_per_min_median_abs": 1.0960714285714261
+  },
+  "shift_one_frame": {
+    "rmse_before_median": 5.90215204973184,
+    "rmse_after_median": 5.521719851042972,
+    "fast_quartile_before_median": 6.956485969605204,
+    "fast_quartile_after_median": 5.991329254847881,
+    "share_improved": 0.867816091954023
+  },
+  "orientation_median_rmse_deg": {
+    "arm/trunk (static chair) | AM": {
+      "total_rmse": 5.2,
+      "tilt_rmse": 4.3,
+      "heading_rmse": 2.5,
+      "elev_rmse": 3.2
+    },
+    "arm/trunk (static chair) | WU": {
+      "total_rmse": 4.1,
+      "tilt_rmse": 3.3,
+      "heading_rmse": 1.9,
+      "elev_rmse": 2.5
+    },
+    "propulsion (moving) | AM": {
+      "total_rmse": 6.0,
+      "tilt_rmse": 3.7,
+      "heading_rmse": 4.1,
+      "elev_rmse": 2.6
+    },
+    "propulsion (moving) | WU": {
+      "total_rmse": 7.4,
+      "tilt_rmse": 5.7,
+      "heading_rmse": 4.1,
+      "elev_rmse": 3.6
+    },
+    "turn in place / pivot | AM": {
+      "total_rmse": 7.4,
+      "tilt_rmse": 4.5,
+      "heading_rmse": 5.4,
+      "elev_rmse": 2.9
+    },
+    "turn in place / pivot | WU": {
+      "total_rmse": 8.9,
+      "tilt_rmse": 5.2,
+      "heading_rmse": 3.4,
+      "elev_rmse": 3.6
+    }
+  },
+  "orientation_overall_median_rmse_deg": {
+    "total_rmse": 5.9,
+    "tilt_rmse": 4.1,
+    "heading_rmse": 3.7,
+    "elev_rmse": 2.9
+  },
+  "heading_drift_abs_deg_per_min_median": {
+    "arm/trunk (static chair)": 2.9,
+    "propulsion (moving)": 5.0,
+    "turn in place / pivot": 8.8
+  },
+  "worst_recordings": [
+    {
+      "subject": "S13",
+      "trial": 1448,
+      "arm": "R",
+      "category": "propulsion (moving)",
+      "total_rmse": 53.2,
+      "heading_rmse": 48.8,
+      "tilt_rmse": 22.3
+    },
+    {
+      "subject": "S10",
+      "trial": 1103,
+      "arm": "L",
+      "category": "arm/trunk (static chair)",
+      "total_rmse": 35.5,
+      "heading_rmse": 16.3,
+      "tilt_rmse": 32.1
+    },
+    {
+      "subject": "S13",
+      "trial": 1442,
+      "arm": "R",
+      "category": "propulsion (moving)",
+      "total_rmse": 27.8,
+      "heading_rmse": 20.9,
+      "tilt_rmse": 18.5
+    },
+    {
+      "subject": "S10",
+      "trial": 1121,
+      "arm": "L",
+      "category": "propulsion (moving)",
+      "total_rmse": 26.9,
+      "heading_rmse": 15.1,
+      "tilt_rmse": 22.4
+    },
+    {
+      "subject": "S8",
+      "trial": 1129,
+      "arm": "R",
+      "category": "turn in place / pivot",
+      "total_rmse": 26.2,
+      "heading_rmse": 20.1,
+      "tilt_rmse": 17.0
+    },
+    {
+      "subject": "S13",
+      "trial": 1439,
+      "arm": "R",
+      "category": "propulsion (moving)",
+      "total_rmse": 26.1,
+      "heading_rmse": 21.9,
+      "tilt_rmse": 14.3
+    }
+  ],
+  "bland_altman_elevation": {
+    "arm/trunk (static chair)": {
+      "bias": -0.4226919277929156,
+      "sd": 4.536401430651159,
+      "loa": [
+        -9.314038731869186,
+        8.468654876283356
+      ],
+      "n_samples": 5872,
+      "n_subjects": 14
+    },
+    "propulsion (moving)": {
+      "bias": 0.06408951037062224,
+      "sd": 4.189400993135441,
+      "loa": [
+        -8.147136436174842,
+        8.275315456916084
+      ],
+      "n_samples": 11764,
+      "n_subjects": 14
+    },
+    "turn in place / pivot": {
+      "bias": 0.12675554705432285,
+      "sd": 4.469436294442796,
+      "loa": [
+        -8.633339590053557,
+        8.886850684162203
+      ],
+      "n_samples": 2614,
+      "n_subjects": 14
+    },
+    "all": {
+      "bias": -0.06897575308641975,
+      "sd": 4.331031727939415,
+      "loa": [
+        -8.557797939847672,
+        8.419846433674833
+      ],
+      "n_samples": 20250,
+      "n_subjects": 14
+    }
+  },
+  "push": {
+    "L": {
+      "ref_events": 4963,
+      "imu_events": 4867,
+      "matched": 4801,
+      "sensitivity": 0.9673584525488615,
+      "precision": 0.9864392849804808,
+      "event_offset_ms_mean_of_trials": 16.871452631578943,
+      "event_sd_ms_median_of_trials": 7.581,
+      "count_diff_per_trial_mean": -1.0105263157894737,
+      "count_diff_per_trial_max_abs": 7
+    },
+    "R": {
+      "ref_events": 5173,
+      "imu_events": 5111,
+      "matched": 5047,
+      "sensitivity": 0.9756427604871448,
+      "precision": 0.9874779886519273,
+      "event_offset_ms_mean_of_trials": 16.106105263157893,
+      "event_sd_ms_median_of_trials": 8.135,
+      "count_diff_per_trial_mean": -0.6526315789473685,
+      "count_diff_per_trial_max_abs": 8
+    },
+    "cycles": {
+      "n": 9545,
+      "n_recordings": 95,
+      "mean_cycle_s": 1.1299773284442118,
+      "sd_cycle_s": 0.4292135375334249,
+      "bias_ms": -0.04716605552645424,
+      "loa_ms": [
+        -36.148891481981764,
+        36.05455937092886
+      ],
+      "r": 0.9990793285271968,
+      "push_rate_per_min_by_group": {
+        "AM": 54.48950028028463,
+        "WU": 46.71692630184708
+      }
+    },
+    "chair_acc_cycle": {
+      "n_cycles": 9870,
+      "phase_of_peak_forward_acc_pct": 28.57142857142857,
+      "phase_of_min_forward_acc_pct": 87.75510204081633
+    }
+  },
+  "dataset": {
+    "recordings": 174,
+    "subjects": 14,
+    "minutes": 167.33556666666667,
+    "by_category": {
+      "propulsion (moving)": 95,
+      "arm/trunk (static chair)": 54,
+      "turn in place / pivot": 25
+    }
+  }
+}

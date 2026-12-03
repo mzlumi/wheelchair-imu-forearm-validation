@@ -1,0 +1,7 @@
+{
+  "frames": 602408,
+  "smpl_glitches": 323,
+  "imu_glitches": 0,
+  "recordings_with_smpl_glitch": 106,
+  "note": "glitch = forearm orientation jumps >20 deg for exactly one frame (next frame within 10 deg of the previous one)"
+}
