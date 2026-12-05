@@ -27,7 +27,15 @@ def log_vec(R):
     ang = np.radians(fk.rot_angle(R))[..., None]
     v = np.stack([R[..., 2, 1] - R[..., 1, 2], R[..., 0, 2] - R[..., 2, 0], R[..., 1, 0] - R[..., 0, 1]], -1)
     s = np.sin(ang)
-    return np.where(s > 1e-8, v * ang / (2 * np.maximum(s, 1e-8)), v / 2)
+    out = np.where(s > 1e-8, v * ang / (2 * np.maximum(s, 1e-8)), v / 2)
+    near_pi = ang[..., 0] > np.pi - 1e-3          # axis from the symmetric part when sin(angle) ~ 0
+    if np.any(near_pi):
+        B = (R[near_pi] + np.eye(3)) / 2
+        col = np.argmax(np.diagonal(B, axis1=-2, axis2=-1), -1)
+        ax = B[np.arange(len(B)), :, col]
+        ax /= np.linalg.norm(ax, axis=-1, keepdims=True)
+        out[near_pi] = ax * ang[near_pi]
+    return out
 
 
 def ang_vel_global(R):
@@ -37,8 +45,8 @@ def ang_vel_global(R):
 
 
 def heading_tilt_split(E):
-    """Split error rotation E (global frame) into twist about vertical (heading) and the rest (tilt).
-    Returns signed heading error (deg) and tilt error (deg)."""
+    """Signed heading error (deg): the twist about the vertical of error rotation E (global frame).
+    The heading-free part is measured separately by tilt_error()."""
     q_w = np.sqrt(np.clip(1 + np.trace(E, axis1=-2, axis2=-1), 1e-12, None)) / 2
     q_v = np.stack([E[..., 2, 1] - E[..., 1, 2], E[..., 0, 2] - E[..., 2, 0], E[..., 1, 0] - E[..., 0, 1]], -1) / (4 * q_w[..., None])
     twist = np.degrees(2 * np.arctan2(q_v @ UP, q_w))
@@ -104,8 +112,9 @@ BP = signal.butter(2, [0.3, 3.0], btype='band', fs=FS, output='sos')
 
 
 def push_events(theta):
-    """Cycle events = minima of the band-passed sagittal forearm angle (hand lowest/forward, around
-    the end of the push), with refractory 0.45 s and prominence from the signal spread."""
+    """Cycle events = minima of the band-passed sagittal forearm angle (forearm pointing most steeply
+    down), at least 0.45 s apart, prominence from the signal spread. The chair-acceleration check in
+    main() places this event at the start of the push phase."""
     x = signal.sosfiltfilt(BP, theta)
     prom = max(4.0, 0.5 * np.std(x))
     pk, _ = signal.find_peaks(-x, distance=int(0.45 * FS), prominence=prom)
@@ -190,10 +199,12 @@ def main():
                         cyc_rows.append(dict(subject=f['subject'], group=f['group'], trial=f['trial'], arm=arm,
                                              ref_s=cr, imu_s=ci))
                 # independent check: chair forward acceleration over the cycle (from the chair IMU)
-                a_f = np.sum(acc[:, 3] * np.where(np.linalg.norm(fwd, axis=1, keepdims=True) > 0, fwd, 0), 1)
-                a_f = signal.sosfiltfilt(BP, a_f)
+                fwd_h = fwd.copy(); fwd_h[:, 1] = 0
+                fwd_h /= np.linalg.norm(fwd_h, axis=1, keepdims=True) + 1e-12
+                a_f = signal.sosfiltfilt(BP, np.sum(acc[:, 3] * fwd_h, 1))
+                v_f = np.sum(np.gradient(trans, 1 / FS, axis=0) * fwd_h, 1)     # chair speed along its heading
                 for r0, r1 in zip(ev_r[:-1], ev_r[1:]):
-                    if (r1 - r0) / FS < 3.0:
+                    if (r1 - r0) / FS < 3.0 and v_f[r0:r1].mean() > 0.2:        # forward pushing only
                         seg = a_f[r0:r1]; th_seg = xr[r0:r1]
                         push_phase.append(dict(subject=f['subject'], arm=arm,
                                                acc_profile=np.interp(np.linspace(0, len(seg) - 1, 50), np.arange(len(seg)), seg).tolist(),

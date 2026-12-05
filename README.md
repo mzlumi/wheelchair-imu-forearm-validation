@@ -17,7 +17,7 @@ The dataset is not included here (see [Data](#data)). The repository holds the c
 | Forearm elevation, Bland-Altman | Bias **-0.1 deg**, 95% limits **-8.6 to +8.4 deg** (repeated measures, 14 subjects, 1 Hz samples). During propulsion: -8.1 to +8.3 deg. |
 | Heading drift | Median 2.9 deg/min with the chair still, 5.0 deg/min during propulsion, **8.8 deg/min when turning in place**. The worst recording (wheelchair user S13, right arm) ends 75 deg off in heading. |
 | Push cycles | Of 10,136 push events found from motion capture (both arms), **97%** are found from the IMU (precision **99%**). Cycle duration: bias 0 ms, 95% limits **-36 to +36 ms** (9,545 cycles, mean 1.13 s). |
-| Chair acceleration check | Over 9,870 cycles, chair forward acceleration (from the axle IMU) is positive from about 4% to 53% of the cycle, so the detected event falls at the start of the push phase. |
+| Chair acceleration check | Over 5,704 forward-push cycles, chair forward acceleration (from the axle IMU) is positive from about 4% to 65% of the cycle and peaks at 22%, so the detected event falls at the start of the push phase. |
 | Reference quality | 323 single-frame jumps of more than 20 deg in the SMPL forearm (in 106 recordings, about 0.03% of frames); none in the IMU. |
 
 ## What this means for an upper-limb IMU study in wheelchair users
@@ -61,7 +61,7 @@ The dataset is not included here (see [Data](#data)). The repository holds the c
 
 **Aim 2, orientation.** The error rotation is R_mocap R_imu^T. Its angle is the total error. The heading error is the twist of this rotation about the vertical; the tilt error is the angle between the vertical as seen in each segment frame, which does not depend on heading. Forearm elevation is the angle of the forearm long axis above the horizontal. Bland-Altman limits use the variance-components method for repeated measures with unequal numbers per subject (Bland and Altman, 2007) on samples taken once per second. Heading drift is the slope of a line fitted to heading error over each recording.
 
-**Aim 3, push cycles.** The forearm angle in the chair's sagittal plane (forearm long axis against the chair's forward and vertical directions, with the chair heading from the axle IMU for both systems) is band-passed at 0.3 to 3 Hz. Cycle events are its minima (at least 0.45 s apart, prominence at least 4 deg or half the signal SD). IMU events are matched to motion-capture events within 0.25 s. The axle IMU's forward acceleration, averaged over time-normalized cycles, is an independent check of where the push phase lies.
+**Aim 3, push cycles.** The forearm angle in the chair's sagittal plane (forearm long axis against the chair's forward and vertical directions, with the chair heading from the axle IMU for both systems) is band-passed at 0.3 to 3 Hz. Cycle events are its minima (at least 0.45 s apart, prominence at least 4 deg or half the signal SD). IMU events are matched to motion-capture events within 0.25 s. The axle IMU's acceleration along the chair's horizontal heading, averaged over time-normalized cycles in which the chair moves forward (speed along its heading above 0.2 m/s, from the SMPL root translation), is an independent check of where the push phase lies.
 
 ## Limits
 

@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wp_load, smpl_fk as fk
-from analysis import ARMS, FS, categorize, elevation
+from analysis import ARMS, FS
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 RES, FIG = os.path.join(ROOT, 'results'), os.path.join(ROOT, 'figures')
@@ -55,7 +55,7 @@ for f in wp_load.files():
         Ri, Rr = O[:, sp['imu']], G[:, sp['joint']]
         e0 = fk.rot_angle(Rr @ np.swapaxes(Ri, -1, -2))
         e1 = fk.rot_angle(Rr[:-1] @ np.swapaxes(Ri[1:], -1, -2))   # IMU sample t+1 paired with mocap t
-        w = np.linalg.norm(np.diff(fk.global_rots(d['poses'])[:, sp['joint']].reshape(len(G), -1), axis=0), axis=1)
+        w = fk.rot_angle(np.swapaxes(Rr[:-1], -1, -2) @ Rr[1:])      # mocap forearm rotation per frame
         fast = w > np.quantile(w, .75)
         red.append(dict(trial=f['trial'], arm=arm, rmse0=np.sqrt(np.mean(e0[:-1] ** 2)), rmse1=np.sqrt(np.mean(e1 ** 2)),
                         fast0=np.sqrt(np.mean(e0[:-1][fast] ** 2)), fast1=np.sqrt(np.mean(e1[fast] ** 2))))
@@ -109,7 +109,7 @@ r = stats['bland_altman_elevation']['propulsion (moving)']
 ax[1].scatter(s['mean'], s['diff'], s=2, alpha=.25, color=C_REF, lw=0)
 for y, ls in [(r['bias'], '-'), (r['loa'][0], '--'), (r['loa'][1], '--')]:
     ax[1].axhline(y, color='k', ls=ls, lw=.8)
-ax[1].text(ax[1].get_xlim()[1] if False else s['mean'].max(), r['loa'][1] + .5, f"+{r['loa'][1]:.1f}", ha='right', fontsize=7)
+ax[1].text(s['mean'].max(), r['loa'][1] + .5, f"+{r['loa'][1]:.1f}", ha='right', fontsize=7)
 ax[1].text(s['mean'].max(), r['loa'][0] - 2.2, f"{r['loa'][0]:.1f}", ha='right', fontsize=7)
 ax[1].set(xlabel='mean forearm elevation (deg)', ylabel='IMU - mocap (deg)', title='b  Bland-Altman, propulsion', ylim=(-25, 25))
 dr = [long[long.category == c].abs_drift for c in cat_order]
@@ -146,7 +146,9 @@ push['cycles'] = dict(n=int(len(cyc)), n_recordings=int(cyc.groupby(['subject', 
 pp = json.load(open(os.path.join(RES, '_push_phase.json')))
 A = np.array([q['acc_profile'] for q in pp]); TH = np.array([q['th_profile'] for q in pp])
 push['chair_acc_cycle'] = dict(n_cycles=int(len(A)), phase_of_peak_forward_acc_pct=float(np.argmax(A.mean(0)) / 49 * 100),
-                               phase_of_min_forward_acc_pct=float(np.argmin(A.mean(0)) / 49 * 100))
+                               phase_of_min_forward_acc_pct=float(np.argmin(A.mean(0)) / 49 * 100),
+                               positive_acc_between_pct=[float(i / 49 * 100) for i in np.where(np.diff(np.sign(A.mean(0))) != 0)[0]],
+                               cycles_used='forward pushing only (chair speed along its heading > 0.2 m/s)')
 stats['push'] = push
 
 pe = ex['push']
@@ -162,7 +164,7 @@ ph = np.linspace(0, 100, 50)
 ax[1].plot(ph, TH.mean(0), color=C_REF, lw=1.2, label='forearm angle (band-passed)')
 ax2 = ax[1].twinx(); ax2.plot(ph, A.mean(0), color=C_ACC, lw=1.2); ax2.set_ylabel('chair forward acc. (m/s$^2$)', color=C_ACC)
 ax2.spines['top'].set_visible(False)
-ax[1].set(xlabel='% of cycle (mocap events)', ylabel='deg', title=f'b  Mean cycle, n={len(A)}')
+ax[1].set(xlabel='% of cycle (mocap events)', ylabel='deg', title=f'b  Mean forward-push cycle, n={len(A)}')
 fig.tight_layout(); fig.savefig(os.path.join(FIG, 'fig4_push_cycles.png')); plt.close(fig)
 
 fig, ax = plt.subplots(figsize=(3.4, 2.8))
