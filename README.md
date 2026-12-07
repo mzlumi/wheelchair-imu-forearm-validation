@@ -6,7 +6,7 @@ How well do two wrist-worn IMUs describe the forearms of someone pushing a manua
 2. **Orientation.** How far is the forearm IMU orientation from the motion-capture forearm, and is the error in the tilt (which the accelerometer anchors) or in the heading (which depends on the magnetometer)?
 3. **Push cycles.** Can push cycles be found from the forearm IMU as reliably as from motion capture, and do they line up with the wheelchair's own acceleration?
 
-The dataset is not included here (see [Data](#data)). The repository holds the code, the figures and summary numbers only.
+The dataset is not included here (see [Data](#data)). The repository holds the code, the figures, summary numbers and a 6-page report ([report/report.pdf](report/report.pdf)), but no data.
 
 ## Main results
 

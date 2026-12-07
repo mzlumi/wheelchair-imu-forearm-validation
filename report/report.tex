@@ -1,0 +1,235 @@
+\documentclass[a4paper,10.5pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,urlcolor=NavyBlue,citecolor=NavyBlue]{hyperref}
+
+\definecolor{accent}{HTML}{1F4E79}
+\titleformat{\section}{\large\bfseries\color{accent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.1em}{0.4em}
+\titlespacing*{\subsection}{0pt}{0.8em}{0.3em}
+\captionsetup{font=small,labelfont=bf,margin=0.5cm}
+\setlist{itemsep=0.15em,topsep=0.3em}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\color{gray}Forearm IMUs during manual wheelchair use}
+\fancyfoot[R]{\footnotesize\color{gray}\thepage}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\color{accent} Forearm IMUs During Manual Wheelchair Use:\\[0.2em] Agreement With Optical Motion Capture}\\[0.8em]
+{\large Parmida Mazloomi}\\[0.2em]
+{\small Department of Mechanical Engineering, Sharif University of Technology}\\[0.2em]
+{\small Technical report, December 2026 \quad\textbullet\quad Code and figures: \href{https://github.com/mzlumi/wheelchair-imu-forearm-validation}{github.com/mzlumi/wheelchair-imu-forearm-validation}}
+\end{center}
+
+\vspace{0.4em}
+\noindent\colorbox{accent!6}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small
+\textbf{Summary.} Wearable sensors would let us study wheelchair use outside the lab, but first we need to know their errors for the upper limb during propulsion. I used the open WheelPoser-IMU dataset: 14 participants (2 of them full-time manual wheelchair users), 174 recordings and 167 minutes, with four IMUs recorded together with Vicon motion capture fitted to the SMPL body model. For the two wrist-worn IMUs I looked at the timing between the two systems, the forearm orientation error split into tilt and heading, and push-cycle detection. The IMU trails the motion capture by a constant 16.8\,ms, one frame at 60\,Hz, in every participant. The median orientation error per recording is 5.9\,deg, and forearm elevation agrees with a bias of $-0.1$\,deg and 95\% limits of $-8.6$ to $+8.4$\,deg. Heading is where the error grows: it drifts by a median of 5.0\,deg/min during propulsion and 8.8\,deg/min when turning in place, and in the worst recording it reaches 75\,deg. From the forearm IMU alone I found 97\% of the pushes seen in motion capture (precision 99\%), and cycle duration agreed within $\pm$36\,ms. So push timing can be measured outside the lab with two wrist sensors, but anything that depends on heading needs a correction.}}
+
+\section{Background and aims}
+
+Manual wheelchair users move with their arms, and the repeated loading of propulsion is closely linked to shoulder pain and injury. Most of what we know about propulsion comes from short, structured lab sessions with optical motion capture. Wearable IMUs could record the same movements for hours in daily life, but first we need to know their errors for the upper limb during wheelchair use. I asked three questions of the forearm IMUs in a public dataset that has a motion-capture reference:
+
+\begin{enumerate}[label=\textbf{Aim \arabic*.},leftmargin=4.2em]
+\item \textbf{Timing.} Is there a residual delay between the IMU and motion-capture streams, and does it drift within a recording?
+\item \textbf{Orientation.} How large is the forearm orientation error, and is it in the tilt (anchored by the accelerometer) or in the heading (dependent on the magnetometer)?
+\item \textbf{Push cycles.} Can push cycles be detected from the forearm IMU as reliably as from motion capture, and do the detected events line up with the wheelchair's own acceleration?
+\end{enumerate}
+
+These questions come from my B.Sc. thesis, where I validate a wireless IMU system against Vicon. In the thesis pilot, the same cross-correlation check showed a hidden 0.80\,s delay between the two systems, so I now check timing first.
+
+\section{Data}
+
+WheelPoser-IMU \cite{li2024} contains 14 participants: 12 able-bodied adults (6 female, 6 male, aged 23 to 32) using a lightweight manual wheelchair, and 2 full-time manual wheelchair users (12 and 27 years of use) in their own chairs. Four Movella DOT IMUs were worn on the back of the head and on both wrists, with a fourth at the centre of the wheelchair axle. IMUs streamed at 60\,Hz; Vicon (12 MX40 and 4 T160 cameras, 60 markers) recorded at 120\,Hz, and the markers were fitted to the SMPL body model \cite{loper2015} with MoSh++ \cite{mahmood2019}. Activities covered arm raises, trunk movements, pushing forward and backward, circles, turns while moving, turns in place and pivot turns.
+
+The release gives, for every recording, the SMPL pose (24 joints, axis-angle) and, for each IMU, a $3\times3$ orientation matrix and gravity-free acceleration, all at 60\,Hz. The authors had already synchronized the streams (five rapid arm raises at the start of each session), interpolated missing IMU packets, and calibrated each sensor to its body segment following DIP \cite{huang2018} and TransPose \cite{yi2021}, re-aligning IMU orientations to the first SMPL frame of each session. By comparing orientations I checked the sensor order (0 left forearm, 1 right forearm, 2 head, 3 wheelchair). In total there are 174 recordings and 167.3 minutes (602,408 frames).
+
+\section{Methods}
+
+\subsection{Reference forearm orientation}
+I computed global segment rotations by forward kinematics of the SMPL joint rotations along the kinematic tree (pelvis, spine, collar, shoulder, elbow). Only rotations are needed, so I did not need the SMPL mesh model. The global frame is y-up.
+
+\subsection{Activity groups}
+The release has no activity labels, so I grouped the recordings by the chair IMU heading range and the translation of the body: arm and trunk movements with the chair still (54 recordings), propulsion with the chair moving (95: forward, backward, circles, turns while moving) and turning in place or pivot turns (25).
+
+\subsection{Aim 1: residual timing}
+For both systems I computed global angular velocity from consecutive orientations and cross-correlated the 3D angular-velocity vectors over lags of $\pm0.5$\,s, with parabolic sub-frame refinement of the peak. I left out trial-arm pairs with a peak correlation below 0.6 (mostly still arms; 73 of 348). To look for drift I repeated the estimate in 20\,s windows with 10\,s steps, and I tested whether shifting the IMU by one frame lowers the orientation error.
+
+\subsection{Aim 2: orientation agreement}
+With $R_\text{mocap}$ and $R_\text{IMU}$ the global forearm rotations, the error rotation is $E = R_\text{mocap}R_\text{IMU}^{\top}$ and its angle is the total error. The \emph{heading error} is the twist of $E$ about the vertical. The \emph{tilt error} is the angle between the vertical expressed in each segment frame, $\angle(R_\text{IMU}^{\top}\hat{y},\,R_\text{mocap}^{\top}\hat{y})$, which does not depend on heading. Forearm \emph{elevation} is the angle of the forearm long axis above the horizontal. For elevation I used Bland-Altman limits for repeated measures with unequal numbers per subject, using variance components \cite{bland2007}, on samples taken once per second. Heading drift is the slope of a line fitted to the heading error of each recording.
+
+\subsection{Aim 3: push cycles}
+I computed the forearm angle in the chair's sagittal plane from the forearm long axis against the chair's horizontal heading and the vertical, and band-passed it at 0.3 to 3\,Hz. The chair heading comes from the axle IMU for both systems, so only the forearm differs. Cycle events are its minima, at least 0.45\,s apart, with a prominence of at least 4\,deg or half the signal standard deviation. IMU events were matched to motion-capture events within 0.25\,s. As an independent check, I averaged the axle IMU's acceleration along the chair's heading over time-normalized cycles in which the chair moved forward (speed along its heading above 0.2\,m/s).
+
+\section{Results}
+
+\subsection{Timing}
+The IMU trails the motion capture by a median 16.8\,ms (IQR 16.3 to 17.2\,ms; 275 trial-arm pairs), which is 1.01 frames at 60\,Hz. The per-participant medians lie between 16.3 and 17.1\,ms for all 14 participants, and the windowed estimates (838 windows) give 16.5\,ms with an SD of 2.4\,ms and no drift (median 1.1\,ms per minute). Shifting the IMU one frame earlier lowered the orientation RMSE in 87\% of trial-arm pairs (median 5.9 to 5.5\,deg overall, and 7.0 to 6.0\,deg in the fastest quarter of frames). So the released data have a constant one-sample misalignment. From the release alone I cannot tell whether it comes from the sensors or from the resampling and alignment steps.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.92\linewidth]{../figures/fig1_lag.png}
+\caption{Residual delay. (a) Lag per trial and arm from cross-correlation of forearm angular velocity. (b) Lag in 20\,s windows across recordings; the dashed line marks one frame (16.7\,ms).}
+\end{figure}
+
+\subsection{Orientation}
+The median RMSE per recording was 5.9\,deg for the total error, 4.1\,deg for tilt, 3.7\,deg for heading and 2.9\,deg for elevation (Table~\ref{tab:orient}). Errors were lowest with the chair still and highest when turning in place. Elevation agreed with a bias of $-0.1$\,deg and 95\% limits of $-8.6$ to $+8.4$\,deg over all activities (20,250 samples, 14 subjects); during propulsion the limits were $-8.1$ to $+8.3$\,deg. Heading drifted by a median of 2.9\,deg/min with the chair still, 5.0\,deg/min during propulsion and 8.8\,deg/min when turning in place. The largest errors came from one wheelchair user (S13, right arm): in the worst recording the heading error grew from 0 to 75\,deg (RMSE 53\,deg).
+
+\begin{table}[h]
+\centering
+\small
+\caption{Forearm orientation error, median RMSE per recording (deg), both arms. AM: able-bodied; WU: wheelchair users.}
+\label{tab:orient}
+\begin{tabular}{llcccc}
+\toprule
+Activity & Group & Total & Tilt & Heading & Elevation \\
+\midrule
+Arm and trunk, chair still & AM & 5.2 & 4.3 & 2.5 & 3.2 \\
+ & WU & 4.1 & 3.3 & 1.9 & 2.5 \\
+Propulsion, chair moving & AM & 6.0 & 3.7 & 4.1 & 2.6 \\
+ & WU & 7.4 & 5.7 & 4.1 & 3.6 \\
+Turn in place or pivot & AM & 7.4 & 4.5 & 5.4 & 2.9 \\
+ & WU & 8.9 & 5.2 & 3.4 & 3.6 \\
+\midrule
+All recordings & & 5.9 & 4.1 & 3.7 & 2.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{../figures/fig2_orientation.png}
+\caption{Orientation error. (a) Total, tilt and heading RMSE per recording by activity (median and IQR). (b) Bland-Altman plot of forearm elevation during propulsion (4,000 of 11,764 samples shown; limits from the repeated-measures model). (c) Absolute heading drift per recording.}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\linewidth]{../figures/fig3_example_trace.png}
+\caption{Right forearm of a wheelchair user during propulsion. Elevation follows the reference closely; the spike near 39.5\,s is a one-frame jump in the SMPL fit, not in the IMU.}
+\end{figure}
+
+\subsection{Push cycles}
+Across the 95 propulsion recordings, motion capture gave 10,136 cycle events (both arms). The IMU found 96.7\% of them for the left arm and 97.6\% for the right, with precisions of 98.6\% and 98.7\% (Table~\ref{tab:push}). Matched IMU events occurred 16 to 17\,ms after the reference events, the same one-frame offset as in Aim~1. Over 9,545 consecutive matched cycles (mean 1.13\,s), cycle duration had a bias of 0\,ms and 95\% limits of $\pm$36\,ms ($r = 0.999$). Push rates were 54 cycles per minute for the able-bodied group and 47 for the wheelchair users. In 5,704 forward-push cycles, the chair's forward acceleration was positive from about 4\% to 65\% of the cycle and peaked at 22\%, which places the detected event at the start of the push phase.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Push-cycle detection from the forearm IMU against motion capture (95 propulsion recordings).}
+\label{tab:push}
+\begin{tabular}{lcc}
+\toprule
+ & Left forearm & Right forearm \\
+\midrule
+Reference events (motion capture) & 4,963 & 5,173 \\
+IMU events & 4,867 & 5,111 \\
+Matched within 0.25\,s & 4,801 & 5,047 \\
+Sensitivity & 96.7\% & 97.6\% \\
+Precision & 98.6\% & 98.7\% \\
+Event offset, mean of recordings & 16.9\,ms & 16.1\,ms \\
+Event jitter (SD), median of recordings & 7.6\,ms & 8.1\,ms \\
+Count difference per recording, mean (max) & $-1.0$ (7) & $-0.7$ (8) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{../figures/fig4_push_cycles.png}
+\caption{Push cycles. (a) Forearm angle in the chair's sagittal plane with events from motion capture (blue) and the IMU (red). (b) Mean forward-push cycle: forearm angle and the chair's forward acceleration from the axle IMU.}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\linewidth]{../figures/fig5_cycle_bland_altman.png}
+\caption{Bland-Altman plot of push-cycle duration (9,545 cycles).}
+\end{figure}
+
+\subsection{Quality of the reference}
+The SMPL forearm had 323 single-frame jumps larger than 20\,deg (in 106 recordings, about 0.03\% of arm-frames); the IMU showed none. These jumps barely change the RMSE, but they matter for peak values and derivatives such as angular velocity.
+
+\section{Discussion}
+
+Forearm tilt was reliable, but heading was not. Elevation agreed within about 8\,deg, which is enough to follow the push pattern, while the heading error grew with turning and became large in a few recordings. Heading depends on the magnetometer, so the metal of the wheelchair and the push rim close to the wrist are a likely cause, but I cannot test this without raw magnetometer data. In free-living recordings, measures that depend on heading, such as horizontal shoulder angles or the hand path along the rim, will need a heading reference (for example the chair IMU) or periodic resets.
+
+Push timing from the wrist was good. Push count and cycle duration agreed closely with motion capture, so push frequency, cycle time and their variability, which are related to shoulder loading, can be measured outside the lab with two wrist sensors.
+
+The one-frame offset surprised me, because the released data were already synchronized. It is small but constant, and it shows up in every timing result (event offsets of about 16\,ms). A cross-correlation check takes little time, and I think it should be done before any agreement statistics.
+
+Neither the IMUs nor the SMPL fit tell us how hard the hand pushes on the rim. To estimate joint loading during propulsion, a force or torque measurement at the wheel is needed, and for use at home it has to be lighter than today's instrumented wheels.
+
+\section{Limitations}
+\begin{itemize}
+\item The IMU calibration in the release used the motion capture itself (sensor-to-bone offsets and re-alignment to the first SMPL frame of each session). Without motion capture, a functional or pose-based calibration adds its own error, so these results are a best case for calibration.
+\item Only the vendor's fused orientations are released, not raw gyroscope, accelerometer and magnetometer signals, so orientation filters could not be compared and the cause of heading drift could not be tested.
+\item Two of the 14 participants are full-time wheelchair users, and one of them (S13) accounts for most of the large heading errors. Group differences are descriptive.
+\item There is no upper-arm IMU, so the elbow angle and other joint angles could not be assessed from the IMUs.
+\item The SMPL fit models the markers, not the bones, and has rare one-frame jumps.
+\item Activity groups were inferred from chair motion; a few recordings may belong to a neighbouring group.
+\end{itemize}
+
+\section{Conclusion}
+On 167 minutes of synchronized IMU and motion-capture data from 14 people, wrist-worn IMUs measured forearm tilt within about 8\,deg and detected push cycles almost as well as motion capture (97\% sensitivity, $\pm$36\,ms in cycle duration). Heading drifted with turning and needs correction, and a constant one-frame offset remained in the released alignment. For a free-living wheelchair study, I would use wrist IMUs for push timing and forearm tilt, and add a heading reference for horizontal-plane measures and a force measurement at the wheel for joint loading.
+
+\section*{Data and code availability}
+WheelPoser-IMU is available from its authors on request (research use only; redistribution not permitted) through the \href{https://github.com/axle-lab/WheelPoser}{WheelPoser repository}. No data are included in the code repository, which contains the analysis code, figures and summary numbers: \href{https://github.com/mzlumi/wheelchair-imu-forearm-validation}{github.com/mzlumi/wheelchair-imu-forearm-validation}. Every number in this report is in \texttt{results/summary\_stats.json}.
+
+\section*{Acknowledgements}
+I thank Yunzhi Li and the WheelPoser authors for sharing the dataset.
+
+\begin{thebibliography}{9}
+\small
+\bibitem{li2024} Y.~Li, V.~Mollyn, K.~Yuan, P.~Carrington. WheelPoser: Sparse-IMU based body pose estimation for wheelchair users. \emph{Proc.\ ASSETS '24}, ACM, 2024. \href{https://doi.org/10.1145/3663548.3675638}{doi:10.1145/3663548.3675638}
+\bibitem{loper2015} M.~Loper, N.~Mahmood, J.~Romero, G.~Pons-Moll, M.~J.~Black. SMPL: A skinned multi-person linear model. \emph{ACM Transactions on Graphics} 34(6), 2015.
+\bibitem{mahmood2019} N.~Mahmood, N.~Ghorbani, N.~F.~Troje, G.~Pons-Moll, M.~J.~Black. AMASS: Archive of motion capture as surface shapes. \emph{Proc.\ ICCV}, 2019.
+\bibitem{huang2018} Y.~Huang, M.~Kaufmann, E.~Aksan, M.~J.~Black, O.~Hilliges, G.~Pons-Moll. Deep inertial poser: Learning to reconstruct human pose from sparse inertial measurements in real time. \emph{ACM Transactions on Graphics} 37(6), 2018.
+\bibitem{yi2021} X.~Yi, Y.~Zhou, F.~Xu. TransPose: Real-time 3D human translation and pose estimation with six inertial sensors. \emph{ACM Transactions on Graphics} 40(4), 2021.
+\bibitem{bland2007} J.~M.~Bland, D.~G.~Altman. Agreement between methods of measurement with multiple observations per individual. \emph{Journal of Biopharmaceutical Statistics} 17(4), 2007.
+\end{thebibliography}
+
+\appendix
+\section{Per-participant summary}
+\begin{table}[h]
+\centering
+\small
+\caption{Per participant: recordings, minutes, median RMSE per recording (deg) and median residual lag (ms).}
+\begin{tabular}{llcccccc}
+\toprule
+Group & Participant & Recordings & Minutes & Total & Tilt & Heading & Lag \\
+\midrule
+AM & S1 & 13 & 11.8 & 6.5 & 4.0 & 3.7 & 16.3 \\
+AM & S2 & 12 & 14.1 & 4.8 & 3.1 & 2.8 & 16.6 \\
+AM & S3 & 12 & 7.4 & 8.1 & 6.1 & 4.3 & 16.8 \\
+AM & S4 & 12 & 9.0 & 5.7 & 4.0 & 3.2 & 16.7 \\
+AM & S5 & 11 & 11.8 & 5.1 & 2.9 & 4.3 & 16.5 \\
+AM & S6 & 12 & 12.4 & 6.4 & 4.2 & 4.1 & 16.9 \\
+AM & S7 & 13 & 12.0 & 5.7 & 3.6 & 3.3 & 16.8 \\
+AM & S8 & 13 & 11.8 & 5.4 & 3.7 & 2.9 & 16.9 \\
+AM & S9 & 12 & 13.3 & 6.2 & 4.0 & 4.4 & 16.8 \\
+AM & S10 & 13 & 8.9 & 4.7 & 2.8 & 2.2 & 16.9 \\
+AM & S11 & 13 & 15.6 & 7.0 & 4.9 & 4.3 & 16.4 \\
+AM & S12 & 12 & 11.0 & 7.0 & 5.3 & 4.7 & 16.7 \\
+WU & S13 & 13 & 14.2 & 11.4 & 7.0 & 6.8 & 17.1 \\
+WU & S14 & 13 & 13.9 & 4.3 & 3.2 & 2.2 & 16.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+{\small Lag here is the median over all trial-arm pairs of the participant, including low-correlation pairs, so it can differ slightly from the summary in Section~4.1.}
+
+\end{document}
